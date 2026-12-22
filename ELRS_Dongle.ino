@@ -30,22 +30,27 @@ constexpr uint32_t kParserInterByteTimeoutUs = 2000;
 constexpr uint32_t kRcFailsafeTimeoutMs = 1000;
 constexpr uint32_t kFailsafeRetryIntervalMs = 20;
 
-// Classic's HID layout has three button bytes followed by eight 16-bit axes.
+// Match the GX10 Classic HID layout: three button bytes, then eight 16-bit axes.
 constexpr uint8_t kClassicDescriptor[] = {
     0x05, 0x01,  // Generic Desktop
     0x09, 0x05,  // Game Pad (EdgeTX Classic application usage)
     0xA1, 0x01,  // Application collection
+    0x09, 0x00,  // Undefined usage for the physical collection
+    0xA1, 0x00,  // Physical collection
     0x05, 0x09,  // Button page
     0x19, 0x01, 0x29, 0x18,  // Buttons 1–24
     0x15, 0x00, 0x25, 0x01,  // Logical range 0–1
     0x75, 0x01, 0x95, 0x18,  // 24 fields of one bit
     0x81, 0x02,  // Data, variable, absolute
     0x05, 0x01,  // Generic Desktop
-    0x19, 0x30, 0x29, 0x37,  // X, Y, Z, Rx, Ry, Rz, Slider, Dial
+    0x09, 0x30, 0x09, 0x31, 0x09, 0x32,  // X, Y, Z
+    0x09, 0x33, 0x09, 0x34, 0x09, 0x35,  // Rx, Ry, Rz
+    0x09, 0x36, 0x09, 0x37,  // Slider, Dial
     0x15, 0x00, 0x26, 0xFF, 0x07,  // Logical range 0–2047
     0x75, 0x10, 0x95, 0x08,  // Eight 16-bit fields
     0x81, 0x02,  // Data, variable, absolute
-    0xC0,        // End collection
+    0xC0,        // End physical collection
+    0xC0,        // End application collection
 };
 
 class ClassicJoystick : public USBHIDDevice {
