@@ -13,3 +13,9 @@ included in this repository.
 
 See [Firmware.md](Firmware.md) for wiring, Arduino settings, calibration,
 failsafe behavior, testing, and troubleshooting.
+
+## FPV Navigator
+
+[FPV Navigator](https://github.com/peburke/FPV-Navigator) lets you use the dongle
+and your radio to fly a virtual FPV quad through FreeCAD models and Blender
+scenes. It supports Acro controls, gravity and collision detection.
