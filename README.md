@@ -19,3 +19,7 @@ failsafe behavior, testing, and troubleshooting.
 [FPV Navigator](https://github.com/peburke/FPV-Navigator) lets you use the dongle
 and your radio to fly a virtual FPV quad through FreeCAD models and Blender
 scenes. It supports Acro controls, gravity and collision detection.
+
+| FreeCAD | Blender |
+| --- | --- |
+| ![Banking around a curved CAD part in FreeCAD](https://raw.githubusercontent.com/peburke/FPV-Navigator/main/docs/images/freecad-flight.gif) | ![Flying around a motorcycle model in Blender](https://raw.githubusercontent.com/peburke/FPV-Navigator/main/docs/images/blender-flight.gif) |
