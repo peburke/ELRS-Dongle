@@ -2,7 +2,8 @@
 
 An inexpensive wireless USB gamepad adapter for FPV simulators. It connects an
 EdgeTX radio through an ExpressLRS transmitter and receiver to an ESP32-S3,
-which presents the first four CRSF channels to a PC as joystick axes.
+which presents all 16 CRSF channels to a PC using the EdgeTX Classic joystick
+layout. Channels 1–8 are axes and channels 9–16 are buttons.
 
 The dongle has been tested with Velocidrone and Liftoff. The hardware uses an
 ESP32-S3-Mini and a BetaFPV ELRS Lite receiver; printable enclosure files are
@@ -12,4 +13,3 @@ included in this repository.
 
 See [Firmware.md](Firmware.md) for wiring, Arduino settings, calibration,
 failsafe behavior, testing, and troubleshooting.
-

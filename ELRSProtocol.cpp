@@ -4,12 +4,13 @@ namespace elrs {
 
 namespace {
 
-constexpr uint8_t kHidHatCenter = 0;
-
-int8_t clampAxis(int32_t value) {
-  if (value < -127) return -127;
-  if (value > 127) return 127;
-  return static_cast<int8_t>(value);
+uint16_t mapAxis(uint16_t channel) {
+  if (channel <= kChannelMin) return 0;
+  if (channel >= kChannelMax) return 2047;
+  if (channel < kChannelCenter) {
+    return (channel - kChannelMin) * 1024L / (kChannelCenter - kChannelMin);
+  }
+  return 1024 + (channel - kChannelCenter) * 1023L / (kChannelMax - kChannelCenter);
 }
 
 }  // namespace
@@ -43,39 +44,19 @@ void decodeRcChannels(const uint8_t *payload, RcChannels &channels) {
   }
 }
 
-int8_t mapAxis(uint16_t channel) {
-  if (channel <= kChannelMin) return -127;
-  if (channel >= kChannelMax) return 127;
-  if (channel == kChannelCenter) return 0;
-
-  if (channel < kChannelCenter) {
-    const int32_t offset = static_cast<int32_t>(channel) - kChannelCenter;
-    return clampAxis((offset * 127) / (kChannelCenter - kChannelMin));
-  }
-  const int32_t offset = static_cast<int32_t>(channel) - kChannelCenter;
-  return clampAxis((offset * 127) / (kChannelMax - kChannelCenter));
-}
-
-int8_t mapThrottle(uint16_t channel) {
-  if (channel <= kChannelMin) return -127;
-  if (channel >= kChannelMax) return 127;
-  const int32_t scaled =
-      (static_cast<int32_t>(channel - kChannelMin) * 254) /
-      (kChannelMax - kChannelMin);
-  return clampAxis(scaled - 127);
-}
-
 HidReport makeHidReport(const RcChannels &channels) {
-  return {
-      mapAxis(channels.values[0]),
-      mapAxis(channels.values[1]),
-      mapThrottle(channels.values[2]),
-      mapAxis(channels.values[3]),
-      0,
-      0,
-      kHidHatCenter,
-      0,
-  };
+  HidReport report{};
+  for (std::size_t axis = 0; axis < 8; ++axis) {
+    const uint16_t value = mapAxis(channels.values[axis]);
+    report.axesLittleEndian[2 * axis] = static_cast<uint8_t>(value);
+    report.axesLittleEndian[2 * axis + 1] = static_cast<uint8_t>(value >> 8);
+  }
+  for (std::size_t button = 0; button < 8; ++button) {
+    if (channels.values[8 + button] > kChannelCenter) {
+      report.buttons[0] |= static_cast<uint8_t>(1u << button);
+    }
+  }
+  return report;
 }
 
 HidReport makeFailsafeReport() {
@@ -171,4 +152,3 @@ void RcLinkState::confirmFailsafeSent() {
 }
 
 }  // namespace elrs
-

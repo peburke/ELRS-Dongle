@@ -20,20 +20,14 @@ struct RcChannels {
 };
 
 struct HidReport {
-  int8_t x;
-  int8_t y;
-  int8_t z;
-  int8_t rz;
-  int8_t rx;
-  int8_t ry;
-  uint8_t hat;
-  uint32_t buttons;
+  uint8_t buttons[3];
+  uint8_t axesLittleEndian[16];
 };
+
+static_assert(sizeof(HidReport) == 19, "Classic joystick report must be 19 bytes");
 
 uint8_t crc8(const uint8_t *data, std::size_t length);
 void decodeRcChannels(const uint8_t *payload, RcChannels &channels);
-int8_t mapAxis(uint16_t channel);
-int8_t mapThrottle(uint16_t channel);
 HidReport makeHidReport(const RcChannels &channels);
 HidReport makeFailsafeReport();
 
@@ -72,4 +66,3 @@ class RcLinkState {
 };
 
 }  // namespace elrs
-
