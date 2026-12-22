@@ -28,7 +28,7 @@ scenes. It supports Acro controls, gravity and collision detection.
 
 For wireless flight, set CH1–4 to throttle, aileron, elevator and rudder (TAER). Use CH5 for speed and pause, and CH6 for camera angle and reset. Some [ExpressLRS switch configurations](https://www.expresslrs.org/software/switch-config/) transmit only two positions on CH5. In that case, normal speed and pause work, but the middle position for precision mode is unavailable.
 
-If you bypass the dongle, FPV Navigator currently recognizes only the RadioMaster GX10 for direct USB. See the [flight guide](https://github.com/peburke/FPV-Navigator/blob/main/docs/FLYING.md) for setup.
+For [direct USB flight](https://github.com/peburke/FPV-Navigator#direct-usb-with-edgetx), FPV Navigator supports EdgeTX radios using the standard Classic Joystick format. The RadioMaster GX10 and Boxer have been tested. See the [flight guide](https://github.com/peburke/FPV-Navigator/blob/main/docs/FLYING.md) for setup.
 
 | FreeCAD | Blender |
 | --- | --- |
