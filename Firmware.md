@@ -1,7 +1,7 @@
 # ELRS Dongle Firmware
 
 The firmware converts CRSF RC data from an ExpressLRS receiver into a native
-USB HID gamepad on an ESP32-S3.
+USB HID joystick on an ESP32-S3 with the EdgeTX Classic layout.
 
 ## Repository layout
 
@@ -19,9 +19,9 @@ USB HID gamepad on an ESP32-S3.
 2. `CrsfParser` collects a frame, rejects invalid lengths and CRCs, and resets
    a stalled partial frame after 2 ms.
 3. Valid type `0x16` payloads are unpacked into sixteen 11-bit channels.
-4. Channels 1-4 become X, Y, throttle/Z, and Rz USB axes.
+4. Channels 1–8 become eight USB axes. Channels 9–16 become buttons 1–8.
 5. If no valid RC frame arrives for 1000 ms after the link has been active, a
-   safe report centers roll, pitch, and yaw and lowers throttle. A rejected USB
+   safe report centers the other axes, lowers throttle, and releases all buttons. A rejected USB
    send is retried every 20 ms until delivery succeeds.
 
 ## Wiring
@@ -40,7 +40,7 @@ board layout.
 - Install ESP32 Arduino core 3.3.4.
 - Select an ESP32-S3 board with native USB.
 - Set **USB Mode** to **USB-OTG (TinyUSB)**. `ARDUINO_USB_MODE=0` is the
-  TinyUSB/OTG mode used by `USBHIDGamepad`; Hardware CDC and JTAG mode cannot
+  TinyUSB/OTG mode used by `USBHID`; Hardware CDC and JTAG mode cannot
   provide this HID interface.
 - Compile and upload `ELRS_Dongle.ino` together with `ELRSProtocol.h` and
   `ELRSProtocol.cpp` in a folder named `ELRS_Dongle`.
@@ -55,23 +55,32 @@ or the incompatible hardware CDC/JTAG mode is selected.
 | CH1 | X / roll |
 | CH2 | Y / pitch |
 | CH3 | Z / throttle |
-| CH4 | Rz / yaw |
+| CH4 | X Rotation (Rx) |
+| CH5 | Y Rotation (Ry) |
+| CH6 | Z Rotation (Rz) |
+| CH7 | Slider HID usage (listed as Dial in the EdgeTX Windows guide) |
+| CH8 | Dial HID usage (listed as Slider in the EdgeTX Windows guide) |
+| CH9–16 | Buttons 1–8, respectively |
 
 The CRSF calibration constants are minimum `172`, center `992`, and maximum
-`1811`. Directional axes are scaled separately below and above center so that
-center is exactly zero and both endpoints reach the HID range. Throttle maps
-minimum to `-127` and maximum to `127`. Inputs outside the calibrated range
-are clamped.
+`1811`. The eight axes map those values to `0`, `1024`, and `2047`.
+Inputs outside the calibrated range are clamped.
 
-The unused hat is sent as `HAT_CENTER` (`0` in ESP32 core 3.3.4), and unused
-buttons and axes remain released/centered.
+Each button is pressed above channel center and released at or below center.
+Buttons 9–24 are always released. The USB product string is
+**RadioMaster Wireless Joystick**, using the dongle's existing USB vendor
+and product IDs. Windows or the simulator may require recalibration or remapping.
+
+Set your radio model's outputs for all 16 channels and use a compatible
+[ExpressLRS 16ch Rate/2 mode](https://www.expresslrs.org/software/switch-config/#full-resolution-switch-configuration-modes).
+USB can only report channel values that the receiver supplies over CRSF.
 
 ## Link-loss behavior
 
 CRSF receivers can stop transmitting RC channel frames during failsafe. The
 firmware records each valid CRC-checked RC frame. Once a working stream has
 been seen, a 1000 ms gap requests a safe USB report with centered directional
-axes, minimum throttle, centered hat, and no buttons. Delivery is confirmed
+axes, minimum throttle, and no buttons. Delivery is confirmed
 only when the HID API accepts the report; a temporarily busy USB interface is
 retried every 20 ms. A later valid frame automatically resumes normal reports
 and rearms the timeout.
@@ -88,7 +97,7 @@ On Windows with `g++` available:
 ```
 
 The suite checks a hand-derived packed-channel fixture, CRC rejection,
-calibrated axis endpoints, neutral HID state, one-shot link failsafe, and
+the Classic report layout, all eight button bits, link failsafe, and
 parser recovery after an inter-byte timeout. GitHub Actions runs the same
 tests and compiles the sketch for ESP32-S3 against core 3.3.4.
 
@@ -102,4 +111,3 @@ tests and compiles the sketch for ESP32-S3 against core 3.3.4.
   that axis when constructing the HID report.
 - **Reduced travel:** first verify transmitter output limits, then calibrate
   the controller in the simulator.
-

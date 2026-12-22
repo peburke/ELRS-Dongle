@@ -54,24 +54,29 @@ void testCorruptFrameIsRejected() {
   expectEqual("bad CRC rejected", decoded, false);
 }
 
-void testAxisMappingUsesCrsfCalibration() {
-  expectEqual("axis minimum", elrs::mapAxis(elrs::kChannelMin), int8_t{-127});
-  expectEqual("axis center", elrs::mapAxis(elrs::kChannelCenter), int8_t{0});
-  expectEqual("axis maximum", elrs::mapAxis(elrs::kChannelMax), int8_t{127});
-  expectEqual("axis clamps low", elrs::mapAxis(0), int8_t{-127});
-  expectEqual("axis clamps high", elrs::mapAxis(2047), int8_t{127});
-  expectEqual("throttle minimum", elrs::mapThrottle(elrs::kChannelMin), int8_t{-127});
-  expectEqual("throttle maximum", elrs::mapThrottle(elrs::kChannelMax), int8_t{127});
+void testClassicReportWireLayout() {
+  const elrs::RcChannels channels{{172, 582, 1811, 992, 0, 2047, 993, 991,
+                                   1811, 172, 1811, 172, 1811, 172, 1811, 172}};
+  const auto report = elrs::makeHidReport(channels);
+  const uint8_t expected[] = {
+      0x55, 0, 0, 0, 0, 0, 2, 255, 7, 0, 4, 0, 0, 255, 7, 1, 4, 254, 3};
+  expectEqual("Classic report length", sizeof(report), sizeof(expected));
+  const auto *bytes = reinterpret_cast<const unsigned char *>(&report);
+  for (std::size_t i = 0; i < sizeof(report); ++i) {
+    expectEqual("Classic report byte", bytes[i], expected[i]);
+  }
 }
 
-void testHidReportHasCenteredHat() {
+void testClassicButtonsFollowChannels9Through16() {
   elrs::RcChannels channels{};
-  for (auto &value : channels.values) value = elrs::kChannelCenter;
-  const elrs::HidReport report = elrs::makeHidReport(channels);
-  expectEqual("hat centered", report.hat, uint8_t{0});
-  expectEqual("roll centered", report.x, int8_t{0});
-  expectEqual("pitch centered", report.y, int8_t{0});
-  expectEqual("yaw centered", report.rz, int8_t{0});
+  for (auto &value : channels.values) value = 992;
+  expectEqual("centered switches released", elrs::makeHidReport(channels).buttons[0], uint8_t{0});
+  const uint8_t expected[] = {1, 2, 4, 8, 16, 32, 64, 128};
+  for (std::size_t i = 0; i < 8; ++i) {
+    channels.values[8 + i] = 993;
+    expectEqual("independent Classic button", elrs::makeHidReport(channels).buttons[0], expected[i]);
+    channels.values[8 + i] = 991;
+  }
 }
 
 void testFailsafeRetriesUntilDeliveryIsConfirmed() {
@@ -96,11 +101,11 @@ void testFailsafeTimeoutHandlesMillisWraparound() {
 
 void testFailsafeReportCentersAxesAndLowersThrottle() {
   const elrs::HidReport report = elrs::makeFailsafeReport();
-  expectEqual("failsafe roll centered", report.x, int8_t{0});
-  expectEqual("failsafe pitch centered", report.y, int8_t{0});
-  expectEqual("failsafe yaw centered", report.rz, int8_t{0});
-  expectEqual("failsafe throttle low", report.z, int8_t{-127});
-  expectEqual("failsafe hat centered", report.hat, uint8_t{0});
+  for (std::size_t axis = 0; axis < 8; ++axis) {
+    expectEqual("failsafe axis low byte", report.axesLittleEndian[2 * axis], 0);
+    expectEqual("failsafe centered or minimum throttle", report.axesLittleEndian[2 * axis + 1], axis == 2 ? 0 : 4);
+  }
+  for (auto buttons : report.buttons) expectEqual("failsafe buttons released", buttons, 0);
 }
 
 void testInterByteTimeoutResynchronizesParser() {
@@ -129,8 +134,8 @@ void testInterByteTimeoutResynchronizesParser() {
 int main() {
   testKnownGoodFrameDecodesChannels();
   testCorruptFrameIsRejected();
-  testAxisMappingUsesCrsfCalibration();
-  testHidReportHasCenteredHat();
+  testClassicReportWireLayout();
+  testClassicButtonsFollowChannels9Through16();
   testFailsafeRetriesUntilDeliveryIsConfirmed();
   testFailsafeTimeoutHandlesMillisWraparound();
   testFailsafeReportCentersAxesAndLowersThrottle();
@@ -143,4 +148,3 @@ int main() {
   std::cerr << failures << " test(s) failed\n";
   return EXIT_FAILURE;
 }
-
